@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "Long-conversation memory",
+    "description": "Per-session memory recalled by a 64-bit SimHash multi-index, injecting time, fingerprint, and recalled context into each new turn.",
+    "detail": "docs/DETAIL.md"
+  }
+}

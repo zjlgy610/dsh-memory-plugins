@@ -1,0 +1,6 @@
+- insert:
+    - id: time-hint
+      name: '@local/dsh-time-hint'
+      config:
+        idleThresholdHours: 3
+        detectTimeContext: true

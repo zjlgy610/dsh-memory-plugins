@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "Time hints",
+    "description": "Reports the current time and weekday each turn, and warns that context may be stale after three hours without interaction. Defers to the built-in time context when present.",
+    "detail": "docs/DETAIL.md"
+  }
+}

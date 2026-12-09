@@ -1,0 +1,32 @@
+{
+  "name": "@local/dsh-memory-context",
+  "version": "2.1.1",
+  "private": true,
+  "type": "module",
+  "description": "Local, per-session memory for DeepSeek Harness with BM25 and SimHash recall.",
+  "main": "index.js",
+  "exports": {
+    ".": "./index.js",
+    "./locale/*.json": "./locale/*.json",
+    "./icon": "./icon.svg",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "index.js",
+    "keywords.js",
+    "privacy.js",
+    "cordis.patch.yml",
+    "locale/*.json",
+    "docs",
+    "icon.svg"
+  ],
+  "scripts": {
+    "verify": "node verify.mjs",
+    "benchmark": "node benchmark.mjs"
+  },
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    }
+  }
+}

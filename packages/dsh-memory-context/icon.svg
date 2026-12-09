@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Long-conversation memory">
+  <defs>
+    <linearGradient id="mem-bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#2f6fed"/>
+      <stop offset="1" stop-color="#7b3fe4"/>
+    </linearGradient>
+  </defs>
+  <rect x="2" y="2" width="60" height="60" rx="14" fill="url(#mem-bg)"/>
+  <g fill="none" stroke="#ffffff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+    <rect x="18" y="18" width="28" height="28" rx="6"/>
+    <path d="M24 18v-5M32 18v-5M40 18v-5M24 46v5M32 46v5M40 46v5"/>
+    <path d="M18 24h-5M18 32h-5M18 40h-5M46 24h5M46 32h5M46 40h5"/>
+  </g>
+  <g fill="#ffffff">
+    <circle cx="27" cy="29" r="2.6"/>
+    <circle cx="37" cy="29" r="2.6"/>
+    <circle cx="32" cy="37" r="2.6"/>
+  </g>
+  <g fill="none" stroke="#ffffff" stroke-width="1.6" stroke-linecap="round" opacity="0.85">
+    <path d="M27 29 32 37M37 29 32 37M27 29 37 29"/>
+  </g>
+</svg>

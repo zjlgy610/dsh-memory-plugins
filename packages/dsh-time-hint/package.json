@@ -1,0 +1,29 @@
+{
+  "name": "@local/dsh-time-hint",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Time hints for DeepSeek Harness: current time each turn, plus an idle warning after three hours without interaction.",
+  "main": "index.js",
+  "exports": {
+    ".": "./index.js",
+    "./locale/*.json": "./locale/*.json",
+    "./icon": "./icon.svg",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "index.js",
+    "cordis.patch.yml",
+    "locale/*.json",
+    "docs",
+    "icon.svg"
+  ],
+  "scripts": {
+    "verify": "node verify.mjs"
+  },
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    }
+  }
+}

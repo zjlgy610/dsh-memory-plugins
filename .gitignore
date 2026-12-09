@@ -1,0 +1,62 @@
+# 依赖与构建产物
+node_modules/
+dist/
+build/
+*.tgz
+*.tar.gz
+
+# 日志与临时文件
+*.log
+_runtime.log
+_debug.log
+~$*
+*.tmp
+*.temp
+.tmp/
+
+# 测试与调试脚本（不随插件发布）
+repro.mjs
+repro2.mjs
+repro3.mjs
+live-probe.mjs
+diag.mjs
+find-newest.js
+probe*.js
+
+# 记忆库数据（绝不上传）
+memory.json
+memory*.json
+sessions/
+*.jsonl
+*.jsonl.zstd
+
+# 凭据与密钥
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+secrets.json
+credentials.json
+api_key.txt
+token.txt
+
+# 编辑器与系统
+.vscode/
+.idea/
+*.swp
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# 个人文档（防止误提交工作区里的私人材料）
+share_*/
+*.docx
+*.pptx
+*.xlsx
+*.pdf
+*.doc
+*.ppt
+*.xls
