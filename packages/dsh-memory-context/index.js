@@ -604,16 +604,30 @@ function textOf(message) {
 }
 
 /**
+ * 真正值得记忆的 user-role 消息来源（白名单）。
+ *
+ * 用白名单而不是黑名单，是因为 DSH 的 source.kind 是合并可扩展的：
+ * 任何插件都能声明新的 kind，黑名单永远列不全。实测就漏掉了
+ * 'runtime-context'、'skill-catalog'、'agent-instructions' 这三种，
+ * 结果记忆库被 system-reminder 噪声灌满，真正的用户输入反而存不进去。
+ */
+const ADMITTED_SOURCE_KINDS = new Set([
+  // 浏览器提交（user-rpc 的 kind 也是 'user'，只是多了 rpcId 字段）
+  'user',
+  // 子代理收到的父代理 relay 消息
+  'agent-message',
+])
+
+/**
  * 哪些 user-role 消息算「值得记忆的人类/代理输入」。
  *
- * 真实环境里 source.kind 不止 'user' 一种：
- *   - 'user'          浏览器提交（user-rpc 的 kind 也是 'user'，只是多了 rpcId 字段）
- *   - 'agent-message' 子代理收到的父代理消息（relay 形式）
- *   - 'retry'         重试用的空消息，不该记
- *   - 'memory-context' 插件自己的注入，必须排除，否则会自我污染
- *   - 'model-selection'、'time-context' 等上下文生产者的注入，也该排除
+ * 曾经踩过的坑：
+ *   · 只认 kind === 'user' → 子代理会话永远只有第一条记忆
+ *   · 用黑名单排除上下文注入 → 漏掉新出现的 kind，记忆库被噪声污染
  *
- * 之前只认 kind === 'user'，导致子代理会话永远只有第一条记忆。
+ * 所以改成白名单：只接受明确是"人/代理说的话"的来源，
+ * 其余一律视为上下文注入，不写入记忆库。
+ *
  * @param {any} message
  * @returns {boolean}
  */
@@ -622,10 +636,12 @@ function isAdmittedPrompt(message) {
   const kind = message.source?.kind
   if (typeof kind !== 'string') return false
   if (kind === SOURCE) return false
-  // 这些是上下文生产者的注入，不是用户说的话。
-  if (CONTEXT_SOURCE_KINDS.has(kind)) return false
-  // retry 是重试占位，内容为空或与上一条重复。
-  if (kind === 'retry') return false
+  if (!ADMITTED_SOURCE_KINDS.has(kind)) return false
+  // 双重保险：即使 kind 被误标，内容里带 system-reminder 标记的也不记。
+  // 这类消息是框架注入的上下文，不是用户输入。
+  const text = textOf(message)
+  if (!text) return false
+  if (/^<system-reminder>/i.test(text)) return false
   return true
 }
 

@@ -285,6 +285,82 @@ Browser time zone for this request: ...
 
 第 4、5 条都是实际踩到的 bug，`verify.mjs` 第 14 节做了回归覆盖。
 
+6. **`source.kind` 是可扩展的，必须用白名单**。任何插件都能声明新 kind，
+   黑名单永远列不全。实测漏掉 `runtime-context`、`skill-catalog`、
+   `agent-instructions`，导致记忆库被 system-reminder 噪声灌满。
+
+---
+
+## 七、评测发现的一个真实缺陷：记忆库被上下文注入污染
+
+首次真实 DSH 回放跑通后，注入块内容是这样的：
+
+```
+相关历史记忆（命中 3 条）：
+1. [用户输入] "<system-reminder> The available skill catalog changed..."
+2. [用户输入] "<system-reminder> A skill is a reusable set of task-specific..."
+3. [用户输入] "<system-reminder> The following information describes your current session..."
+```
+
+**三条全是 system-reminder 噪声，真正的用户输入一条没有。**
+记忆库实测 5 条记录，4 条是 system-reminder，证据 0 条。
+
+原实现用黑名单排除上下文生产者：
+
+```js
+const CONTEXT_SOURCE_KINDS = new Set([
+  'time-context', 'memory-context', 'model-selection',
+  'system-prompt', 'subagent-settled', 'compaction', 'session-title',
+])
+```
+
+但 `source.kind` 可扩展，实测漏掉了 `runtime-context`、`skill-catalog`、
+`agent-instructions` 三种。
+
+**修复**：改成白名单 + 内容标记双重保险。
+
+```js
+const ADMITTED_SOURCE_KINDS = new Set(['user', 'agent-message'])
+
+function isAdmittedPrompt(message) {
+  if (!message || message.role !== 'user') return false
+  const kind = message.source?.kind
+  if (typeof kind !== 'string') return false
+  if (kind === SOURCE) return false
+  if (!ADMITTED_SOURCE_KINDS.has(kind)) return false
+  const text = textOf(message)
+  if (!text) return false
+  if (/^<system-reminder>/i.test(text)) return false
+  return true
+}
+```
+
+白名单比黑名单安全：新出现的 kind 默认被排除，而不是默认被接受。
+
+**这个缺陷只有在真实 DSH 回放中才能发现**——纯函数 benchmark 不会产生
+`runtime-context` 这类消息，永远测不出来。`verify.mjs` 第 14e/14f 节
+已补回归覆盖。
+
+### 另一个值得记录的事：隐私过滤器拦住了测试证据
+
+最初用的证据是"生产环境的部署口令是 ORBIT-7734"，结果存不进记忆库。
+查下来是 `isSensitive()` 判定为敏感——"口令"是敏感词。
+
+**这是正确行为**：插件不该把凭据写进明文 JSON。改用非敏感证据
+（"发布代号是 ORBIT-7734"）后正常。
+
+教训：**评测用例设计本身会受被测系统策略影响**，不能为了让数字好看
+就让插件绕过隐私保护。
+
+---
+
+## 八、评测方法论
+
+详细的评测设计、五个致命坑（`contextWindow` 必须嵌套在 `context` 里、
+`headroomTokens` 默认 65536 会让阈值变负数、单条大消息导致无法选中压缩区间、
+`tokenMeter` 需要显式 inject、压缩摘要必须真丢细节）见
+[EVALUATION-METHOD.md](EVALUATION-METHOD.md)，实测结果见 [EVALUATION.md](EVALUATION.md)。
+
 ---
 
 ## 七、与原始需求的偏离说明

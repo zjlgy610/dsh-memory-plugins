@@ -528,6 +528,35 @@ async function stepWith(sessionId, messages, turn) {
   check(after === before, `retry 消息未被记忆（${before} -> ${after}）`)
 }
 
+// 14e. 回归：实测中漏掉的三种上下文注入 kind 不应污染记忆库。
+// 原实现用黑名单，漏掉 runtime-context / skill-catalog / agent-instructions，
+// 导致记忆库 5 条里 4 条是 system-reminder 噪声，真正的用户输入存不进去。
+{
+  const S = 'session-kind-pollution'
+  await stepWith(S, [msgOf('这是一条真实的用户输入内容', 'user')], 1)
+  const before = (await kinds.api.manager.get(S)).records.length
+  await stepWith(S, [
+    msgOf('<system-reminder> 当前会话信息</system-reminder>', 'runtime-context'),
+    msgOf('<system-reminder> 技能目录已更新</system-reminder>', 'skill-catalog'),
+    msgOf('<system-reminder> 工作区指令</system-reminder>', 'agent-instructions'),
+  ], 2)
+  const st = await kinds.api.manager.get(S)
+  check(st.records.length === before,
+    `runtime-context / skill-catalog / agent-instructions 均未被记忆（${before} -> ${st.records.length}）`)
+  const polluted = st.records.filter((r) => r.text.includes('system-reminder'))
+  check(polluted.length === 0, `记忆库无 system-reminder 污染（实际 ${polluted.length} 条）`)
+}
+
+// 14f. 即使 kind 被误标为 user，内容带 system-reminder 标记也不应入库
+{
+  const S = 'session-kind-mislabel'
+  await stepWith(S, [msgOf('另一条真实的用户输入', 'user')], 1)
+  const before = (await kinds.api.manager.get(S)).records.length
+  await stepWith(S, [msgOf('<system-reminder> 伪装成 user 的注入</system-reminder>', 'user')], 2)
+  const after = (await kinds.api.manager.get(S)).records.length
+  check(after === before, `伪装成 user 的 system-reminder 被拦截（${before} -> ${after}）`)
+}
+
 /* ------------------------------------------------------------------ */
 /* 清理                                                                */
 /* ------------------------------------------------------------------ */
